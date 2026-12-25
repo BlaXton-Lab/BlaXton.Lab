@@ -1,0 +1,294 @@
+/* =========================================================
+   BlaXton.Lab - Homepage Visual Enhancement
+   ========================================================= */
+
+
+/* 1. Hero 区域背景光效
+   --------------------------------------------------------- */
+
+.VPHero {
+    position: relative;
+    isolation: isolate;
+}
+
+.VPHero::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: -40px;
+    left: -8%;
+    width: 116%;
+    height: calc(100% + 80px);
+    border-radius: 32px;
+
+    background:
+        radial-gradient(
+            ellipse at 75% 35%,
+            rgba(67, 93, 235, 0.09),
+            transparent 45%
+        ),
+        radial-gradient(
+            ellipse at 85% 70%,
+            rgba(33, 185, 213, 0.08),
+            transparent 40%
+        ),
+        radial-gradient(
+            ellipse at 15% 15%,
+            rgba(117, 70, 232, 0.06),
+            transparent 42%
+        );
+
+    pointer-events: none;
+}
+
+.dark .VPHero::before {
+    background:
+        radial-gradient(
+            ellipse at 75% 35%,
+            rgba(67, 93, 235, 0.16),
+            transparent 45%
+        ),
+        radial-gradient(
+            ellipse at 85% 70%,
+            rgba(33, 185, 213, 0.12),
+            transparent 40%
+        ),
+        radial-gradient(
+            ellipse at 15% 15%,
+            rgba(117, 70, 232, 0.12),
+            transparent 42%
+        );
+}
+
+
+/* 2. Hero 按钮优化
+   --------------------------------------------------------- */
+
+.VPHero .actions {
+    gap: 16px;
+}
+
+.VPHero .VPButton {
+    min-width: 128px;
+    min-height: 44px;
+    padding: 0 22px;
+
+    border-radius: 10px !important;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease,
+        border-color 0.25s ease,
+        background-color 0.25s ease !important;
+}
+
+
+/* 主按钮 */
+
+.VPHero .VPButton.brand {
+    background: linear-gradient(
+        110deg,
+        #435DEB 0%,
+        #258CEB 55%,
+        #21B9D5 100%
+    ) !important;
+
+    border: 1px solid transparent !important;
+
+    box-shadow:
+        0 4px 12px rgba(67, 93, 235, 0.16),
+        0 1px 3px rgba(67, 93, 235, 0.10);
+}
+
+.VPHero .VPButton.brand:hover {
+    transform: translateY(-3px);
+
+    box-shadow:
+        0 8px 22px rgba(67, 93, 235, 0.25),
+        0 2px 5px rgba(67, 93, 235, 0.12);
+}
+
+
+/* 次按钮 */
+
+.VPHero .VPButton.alt {
+    background: var(--vp-c-bg-elv) !important;
+
+    border: 1px solid #D9E1F0 !important;
+    color: var(--vp-c-brand-1) !important;
+
+    box-shadow: 0 2px 6px rgba(35, 65, 110, 0.04);
+}
+
+.VPHero .VPButton.alt:hover {
+    transform: translateY(-3px);
+
+    border-color: var(--spectrum-blue) !important;
+
+    box-shadow:
+        0 6px 18px rgba(67, 93, 235, 0.10);
+}
+
+.dark .VPHero .VPButton.alt {
+    border-color: #35445C !important;
+}
+
+
+/* 3. 四大板块卡片
+   --------------------------------------------------------- */
+
+.VPFeature {
+    position: relative;
+
+    border: 1px solid var(--vp-c-border) !important;
+    border-radius: 14px !important;
+
+    /* 保留之前确定的浅灰色背景 */
+    background: var(--vp-c-bg-soft) !important;
+
+    box-shadow:
+        0 2px 8px rgba(35, 65, 110, 0.025);
+
+    transition:
+        transform 0.28s ease,
+        box-shadow 0.28s ease,
+        border-color 0.28s ease !important;
+}
+
+.VPFeature:hover {
+    transform: translateY(-5px);
+
+    border-color: rgba(67, 93, 235, 0.35) !important;
+
+    box-shadow:
+        0 12px 28px rgba(35, 65, 110, 0.09),
+        0 3px 8px rgba(35, 65, 110, 0.04);
+}
+
+.dark .VPFeature:hover {
+    border-color: rgba(130, 149, 255, 0.4) !important;
+
+    box-shadow:
+        0 12px 28px rgba(0, 0, 0, 0.22);
+}
+
+
+/* 4. 卡片图标独立底框
+   --------------------------------------------------------- */
+
+.VPFeature .icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 48px;
+    height: 48px;
+
+    border-radius: 12px;
+
+    background: rgba(67, 93, 235, 0.08);
+
+    transition:
+        transform 0.25s ease,
+        background-color 0.25s ease;
+}
+
+.VPFeature:hover .icon {
+    transform: scale(1.06);
+}
+
+/* 图标图片保持原有比例 */
+
+.VPFeature .icon img {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+}
+
+
+/* 5. 页面底部品牌渐变装饰
+   --------------------------------------------------------- */
+
+.VPFooter {
+    position: relative;
+    border-top: none !important;
+}
+
+.VPFooter::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+
+    width: 100%;
+    height: 2px;
+
+    background: linear-gradient(
+        90deg,
+        #7546E8,
+        #435DEB,
+        #258CEB,
+        #21B9D5,
+        #36B978,
+        #F2C644,
+        #F28A35
+    );
+
+    opacity: 0.75;
+}
+
+
+/* 6. 移动端适配
+   --------------------------------------------------------- */
+
+@media (max-width: 640px) {
+    .VPHero::before {
+        left: -4%;
+        width: 108%;
+    }
+
+    .VPHero .actions {
+        gap: 10px;
+    }
+
+    .VPHero .VPButton {
+        min-width: 112px;
+        padding: 0 16px;
+    }
+
+    .VPFeature .icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+    }
+
+    .VPFeature .icon img {
+        width: 26px;
+        height: 26px;
+    }
+}
+
+/* 7. 恢复首页 Hero 品牌名称七色渐变
+   --------------------------------------------------------- */
+
+.VPHero .name {
+    font-weight: 800;
+    letter-spacing: -0.5px;
+
+    background: linear-gradient(
+        100deg,
+        #7546E8 0%,
+        #435DEB 17%,
+        #258CEB 33%,
+        #21B9D5 49%,
+        #36B978 65%,
+        #F2C644 82%,
+        #F28A35 100%
+    );
+
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
