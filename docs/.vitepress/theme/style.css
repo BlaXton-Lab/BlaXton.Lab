@@ -292,3 +292,36 @@
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
+
+/* 8. 顶部导航栏搜索按钮美化
+   --------------------------------------------------------- */
+.DocSearch-Button {
+    width: 280px;               /* 拉宽一点，视觉上更协调（按需调整） */
+    border-radius: 10px;        /* 更柔和的圆角 */
+    border: 1px solid var(--vp-c-divider);
+    background-color: var(--vp-c-bg-soft);
+    transition: border-color 0.25s, box-shadow 0.25s, background-color 0.25s;
+}
+
+/* 鼠标悬停时轻微发光 + 蓝框高亮（贴合 BlaXton 蓝橙主题） */
+.DocSearch-Button:hover {
+    border-color: var(--vp-c-brand-1);
+    background-color: var(--vp-c-bg);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+/* 搜索弹窗内的 Ctrl K 按键样式微调 */
+.DocSearch-Button-Key {
+    border-radius: 6px;
+    font-size: 11px;
+}
+
+/* 让搜索弹窗本身也稍微柔和一点，并带毛玻璃背景 */
+.VPLocalSearchBox .backdrop {
+    backdrop-filter: blur(4px);
+}
+
+.VPLocalSearchBox .shell {
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+}

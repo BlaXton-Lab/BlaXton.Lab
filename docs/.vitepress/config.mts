@@ -8,6 +8,9 @@ export default defineConfig({
 
     lang: 'zh-CN',
 
+    // favicon图标
+    head: [['link', { rel: 'icon', type: 'image/png', href: '/BlaXton.Lab/favicon.png' }]],
+
     themeConfig: {
         // 顶部导航栏
         nav: [
@@ -25,8 +28,12 @@ export default defineConfig({
                 {
                     text: '波导光学基础',
                     items: [
-                        { text: '波导模式理论', link: '/waveguide-optics/modes' },
-                        { text: '耦合模理论', link: '/waveguide-optics/coupled-mode' }
+                        { text: '光波导概述', link: '/waveguide-optics/waveguide-introduction.md' },
+                        { text: '模式理论', link: '/waveguide-optics/mode-theory.md' },
+                        { text: '耦合模理论', link: '/waveguide-optics/coupled-mode-theory.md' },
+                        { text: '无源器件原理', link: '/waveguide-optics/passive-devices.md' },
+                        { text: '有源器件原理', link: '/waveguide-optics/active-devices.md' },
+                        { text: '集成光芯片流片工艺', link: '/waveguide-optics/manufacturing.md' }
                     ]
                 }
             ],
@@ -36,12 +43,15 @@ export default defineConfig({
                 {
                     text: '仿真软件学习',
                     items: [
-                        { text: 'Lumerical MODE', link: '/simulation-software/mode' },
-                        { text: 'Lumerical FDTD', link: '/simulation-software/fdtd' },
-                        { text: 'Lumerical CHARGE', link: '/simulation-software/charge' },
-                        { text: 'Lumerical HEAT', link: '/simulation-software/heat' },
-                        { text: 'Lumerical INTERCONNECT', link: '/simulation-software/interconnect' },
-                        { text: 'MATLAB 与 Python', link: '/simulation-software/matlab-python' }
+                        { text: '集成光子学仿真软件概述', link: '/simulation-software/software-introduction.md' },
+                        { text: 'Lumerical之MODE软件', link: '/simulation-software/mode.md' },
+                        { text: 'Lumerical之FDTD软件', link: '/simulation-software/fdtd.md' },
+                        { text: 'Lumerical之CHARGE软件', link: '/simulation-software/charge.md' },
+                        { text: 'Lumerical之HEAT软件', link: '/simulation-software/heat.md' },
+                        { text: 'Lumerical之INTERCONNECT软件', link: '/simulation-software/interconnect.md' },
+                        { text: '仿真自动化之Lumerical Scripting', link: '/simulation-software/lumerical-scripting.md' },
+                        { text: '仿真自动化之Python', link: '/simulation-software/automation-python.md' },
+                        { text: '仿真自动化之MATLAB', link: '/simulation-software/automation-matlab.md' }
                     ]
                 }
             ],
@@ -76,9 +86,36 @@ export default defineConfig({
             ]
         },
 
-        // 搜索
+        // 搜索框设置
         search: {
-            provider: 'local'
+            provider: 'local',
+            options: {
+                // 1. 默认开启详细视图（显示正文片段上下文，找公式/器件参数时更直观）
+                detailedView: true,
+
+                // 2. 全中文化界面文案
+                translations: {
+                    button: {
+                        buttonText: '搜索文档',
+                        buttonAriaLabel: '搜索文档'
+                    },
+                    modal: {
+                        displayDetails: '显示详细列表',
+                        resetButtonTitle: '清除查询条件',
+                        backButtonTitle: '关闭搜索',
+                        noResultsText: '无法找到相关结果',
+                        footer: {
+                            selectText: '选择',
+                            selectKeyAriaLabel: '回车键',
+                            navigateText: '切换',
+                            navigateUpKeyAriaLabel: '上方向键',
+                            navigateDownKeyAriaLabel: '下方向键',
+                            closeText: '关闭',
+                            closeKeyAriaLabel: 'ESC 键'
+                        }
+                    }
+                }
+            }
         },
 
         // 页面底部
@@ -89,10 +126,8 @@ export default defineConfig({
         
         // 社交媒体板块
         socialLinks: [
-          {
-            icon: 'github',
-            link: 'https://github.com/BlaXton-Lab'
-          }
+          { icon: 'github', link: 'https://github.com/BlaXton-Lab' },
+          { icon: 'bilibili', link: 'https://space.bilibili.com/515070799?spm_id_from=333.1007.0.0' }
         ]
     }
 })
