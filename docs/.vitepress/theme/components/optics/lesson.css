@@ -1,0 +1,155 @@
+.optics-lesson {
+  --opt-blue: #3956dc;
+  --opt-cyan: #087f99;
+  --opt-violet: #7749d6;
+  --opt-faint: #f5f8ff;
+  --opt-line: #dbe4f4;
+}
+.dark .optics-lesson {
+  --opt-blue: #98afff;
+  --opt-cyan: #62d9ed;
+  --opt-violet: #bf9bff;
+  --opt-faint: #222837;
+  --opt-line: #374660;
+}
+.optics-lesson .vp-doc h1 {
+  letter-spacing: -.02em;
+}
+.optics-lesson .vp-doc h2 {
+  margin-top: 40px;
+}
+.optics-lesson .vp-doc mjx-container[display="true"] {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 8px 0;
+}
+.optics-lesson .vp-doc mjx-container[display="true"] > svg {
+  max-width: 100%;
+  height: auto;
+}
+.optics-lesson .chapter-label,
+.optics-lesson .lab-title {
+  color: var(--opt-blue);
+  font: 600 12px/1.6 ui-monospace, Consolas, monospace;
+  letter-spacing: .1em;
+}
+.optics-lesson .chapter-label {
+  margin-bottom: 9px;
+}
+.optics-lesson .vp-doc .opt-lab {
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid var(--opt-line);
+  margin: 24px 0;
+  background: var(--vp-c-bg);
+  box-shadow: 0 7px 24px #3858bb09;
+  font-size: 14px;
+  line-height: 1.7;
+  font-variant-numeric: tabular-nums;
+}
+.opt-lab .lab-row, .opt-lab .lab-options, .opt-lab label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.opt-lab .lab-row, .opt-lab label {
+  justify-content: space-between;
+}
+.opt-lab .lab-options { gap: 6px; }
+.opt-lab button {
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--vp-c-text-2);
+  padding: 7px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--opt-line);
+  background: var(--vp-c-bg);
+}
+.opt-lab button:hover { color: var(--opt-blue); border-color: var(--opt-blue); }
+.opt-lab button[aria-pressed="true"] {
+  background: #435deb;
+  border-color: #435deb;
+  color: white;
+}
+.opt-lab :is(input,button):focus-visible { outline: 2px solid var(--opt-blue); outline-offset: 2px; }
+.opt-lab .lab-plot {
+  background:
+    radial-gradient(ellipse at 85% 20%,#21b9d517,transparent 62%),
+    radial-gradient(ellipse at 10% 90%,#7546e811,transparent 60%),
+    radial-gradient(#8194b632 .75px,transparent 1px) 0 0/15px 15px,
+    var(--opt-faint);
+  border-radius: 12px;
+  margin: 14px 0;
+  overflow: hidden;
+}
+.opt-lab svg {
+  display: block;
+  width: 100%;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+}
+.opt-lab text {
+  fill: var(--vp-c-text-2);
+  font-size: 14px;
+  text-anchor: middle;
+}
+.opt-lab label { gap: 4px; }
+.opt-lab output, .opt-lab strong { color: var(--opt-blue); font-weight: 600; }
+.opt-lab input[type="range"] {
+  width: 100%;
+  accent-color: var(--opt-blue);
+  height: 24px;
+  cursor: pointer;
+}
+.opt-lab .lab-stats {
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 8px;
+  text-align: center;
+  padding: 12px 0;
+  margin-top: 12px;
+  border-top: 1px solid var(--opt-line);
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+}
+.opt-lab .lab-stats strong { display:block; font-size:17px; }
+.opt-lab figcaption {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--vp-c-text-2);
+}
+.opt-lab .lab-stats + figcaption { margin-top: 0; }
+.optics-lesson .vp-doc .lesson-source {
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+  margin-top: 32px;
+  padding-top: 14px;
+  border-top: 1px solid var(--opt-line);
+}
+/* 在这两篇课文中给小屏导航留出空间，避免固定宽的搜索框撑开正文。 */
+@media (max-width: 1100px) {
+  .optics-lesson .VPNavBarSearch .DocSearch-Button { width: auto; }
+}
+@media (max-width: 900px) {
+  .optics-lesson .VPNavBarSearch .DocSearch-Button {
+    width: 40px;
+    height: 40px;
+    justify-content: center;
+    padding: 0;
+  }
+  .optics-lesson .DocSearch-Search-Icon { margin: 0; }
+  .optics-lesson .DocSearch-Button-Placeholder,
+  .optics-lesson .DocSearch-Button-Keys { display: none; }
+}
+@media (max-width: 640px) {
+  .optics-lesson .vp-doc .opt-lab { padding: 12px; margin-inline: -6px; }
+  .optics-lesson .vp-doc mjx-container[display="true"] { font-size: 88% !important; }
+  .opt-lab .lab-stats { display:grid; grid-template-columns:1fr 1fr; }
+  .opt-lab button { padding: 7px 9px; }
+  .opt-lab text { font-size: 18px; }
+}

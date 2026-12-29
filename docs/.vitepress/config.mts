@@ -7,6 +7,17 @@ export default defineConfig({
     base: '/BlaXton.Lab/',
 
     lang: 'zh-CN',
+    // Windows 上复制课件时可能短暂锁文件。文档热更新无需监听 PPT 和构建产物。
+    vite: {
+        server: {
+            watch: {
+                ignored: ['**/.vitepress/dist/**', '**/.vitepress/.temp/**', '**/public/ppt/*.pptx']
+            }
+        }
+    },
+    markdown: {
+        math: true
+    },
 
     // favicon图标
     head: [['link', { rel: 'icon', type: 'image/png', href: '/BlaXton.Lab/favicon.png' }]],

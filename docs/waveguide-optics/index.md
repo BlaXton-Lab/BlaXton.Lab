@@ -1,5 +1,6 @@
 # 波导光学基础
 
+
 ## 一、章节介绍
 本板块主要介绍光子集成器件设计所需的波导光学理论知识，主要包括的内容有：
 
@@ -9,6 +10,7 @@
 - 第四节：常见无源器件的基本原理；
 - 第五节：常见有源器件的基本原理；
 - 第六节：集成光子芯片与半导体芯片的工艺对比；
+
 
 ## 二、资源汇总
 关于波导光学基础的学习，可参照如下资源：
@@ -24,3 +26,13 @@
 - 网络课程资源
     - B站聊城大学《导波光学》：[B站主页](https://space.bilibili.com/516457922/lists)；
     - B站北京邮电大学《导波光学》：[B站主页](https://www.bilibili.com/video/BV1ET411o75b/?spm_id_from=333.1007.top_right_bar_window_custom_collection.content.click&vd_source=6de6983920c368adaa55f630a4adef7e)；
+
+
+## 三、前置课程
+《波导光学》包括如下前置课程，对于本科为光电的同学应该都上过了：
+
+- 《物理光学》：[B站资源](https://www.bilibili.com/video/BV1pQ4y1M7NK/?spm_id_from=333.337.search-card.all.click&vd_source=6de6983920c368adaa55f630a4adef7e)；
+- 《电磁场理论》：[B站资源](https://www.bilibili.com/video/BV1jF411V7re/?spm_id_from=333.337.search-card.all.click&vd_source=6de6983920c368adaa55f630a4adef7e)；
+- 《数学物理方法》：[B站资源](https://www.bilibili.com/video/BV1ey4y1K7Yg/?spm_id_from=333.337.search-card.all.click)；
+- 《半导体物理》：[B站资源](https://www.bilibili.com/video/BV1fp4y1z7oF/?spm_id_from=333.337.search-card.all.click)；
+- 基础编程能力：Python、Matlab；

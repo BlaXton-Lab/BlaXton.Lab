@@ -1,565 +1,448 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import RingDiagram from './RingDiagram.vue'
+import { center, minGap, ringModel } from './ringModel'
 
-interface Stage {
-  id: string
-  step: string
-  title: string
-  tool: string
-  summary: string
-  metrics: { label: string; value: string }[]
-}
-
-const stages: Stage[] = [
+const stages = [
   {
-    id: 'mode',
-    step: '01',
-    title: '截面建模与模式求解',
-    tool: 'FDE / Mode Solver',
-    summary: '定义硅或薄膜铌酸锂芯层几何与折射率对比度，提取 TE/TM 模场分布、有效折射率与色散参数。',
-    metrics: [
-      { label: '芯层尺寸', value: '500 × 220 nm' },
-      { label: 'n_eff @ 1550nm', value: '2.438' },
-      { label: '限制因子', value: '81.4%' }
-    ]
+    name: '器件版图', view: 'GDSII · TOP VIEW', tool: 'GDSFACTORY · KLAYOUT',
+    title: '在硅层上定义微环',
+    intro: '两条直波导与微环共用 WG 1/0 图层。调整耦合间距，检查它是否满足教学 PDK 的最小间距要求。'
   },
   {
-    id: 'propagation',
-    step: '02',
-    title: '光场传输与耦合仿真',
-    tool: '3D FDTD / EME',
-    summary: '在耦合区或干涉臂中追踪光波演化，观察渐逝场能量交换、相位差累积与辐射损耗。',
-    metrics: [
-      { label: '耦合长度', value: '18.6 μm' },
-      { label: '分光比', value: '50.4 : 49.6' },
-      { label: '插入损耗', value: '0.28 dB' }
-    ]
+    name: '工艺截面', view: 'SECTION · A–A′', tool: 'LAYER MAP · PROCESS STACK',
+    title: '沿耦合区切开版图',
+    intro: '版图给出波导宽度与间距，工艺定义决定材料和刻蚀深度。选择下方材料层，查看它在截面中的位置。'
   },
   {
-    id: 'response',
-    step: '03',
-    title: '频谱扫描与工艺容差',
-    tool: 'S-Parameter / Monte Carlo',
-    summary: '扫描 C 波段波长响应并叠加 ±10 nm 刻蚀偏差，评估谐振峰偏移、消光比与工作带宽。',
-    metrics: [
-      { label: 'FSR', value: '4.82 nm' },
-      { label: '消光比', value: '22.5 dB' },
-      { label: '良率窗口', value: '±8 nm' }
-    ]
+    name: '光场仿真', view: 'FIELD · TE₀', tool: 'MODE · FDTD',
+    title: '光从哪个端口出来？',
+    intro: '实际仿真需设置模式源、端口和边界条件，再扫波长提取复数 S 参数。这里用解析模型演示功率分配。'
   },
   {
-    id: 'layout',
-    step: '04',
-    title: '版图拼装与 DRC 核查',
-    tool: 'gdsfactory / KLayout',
-    summary: '将通过仿真的参数化单元接入总线与光栅耦合器，执行最小线宽、弯曲半径与布尔层检查。',
-    metrics: [
-      { label: '最小曲率半径', value: '12 μm' },
-      { label: 'DRC 违规', value: '0 errors' },
-      { label: '输出格式', value: 'OASIS / GDSII' }
-    ]
+    name: '紧凑模型', view: 'SPECTRUM · TE₀', tool: 'S-PARAMETERS · RING MODEL',
+    title: '从谐振线形到光谱间距',
+    intro: '建立模型时需要提取耦合、损耗和群折射率，并与仿真光谱对比。切换到宽带视图，看看半径如何影响谐振间距。'
+  },
+  {
+    name: '流片前验证', view: 'CIRCUIT · REVIEW', tool: 'CIRCUIT · DRC · REVIEW',
+    title: '核对光路与版图',
+    intro: '将微环模型接入光路，检查选定波长的下载功率。最终版图还需按代工厂要求核对端口连接、工艺规则和交付文件。'
   }
 ]
 
-const activeIndex = ref(0)
-const isPlaying = ref(true)
-const canvasRef = ref<HTMLCanvasElement | null>(null)
+const layers = [
+  ['上包层', '二氧化硅覆盖硅芯并填充耦合间隙。'],
+  ['硅芯层', '全刻蚀 220 nm，形成两段独立硅芯。'],
+  ['埋氧层', '埋氧层（BOX）隔开硅芯与下方硅衬底。']
+]
 
-const currentStage = computed(() => stages[activeIndex.value])
+// 切换步骤时保留同一组设计参数。
+const step = ref(0)
+const radius = ref(10)
+const gap = ref(200)
+const offset = ref(0)
+const wide = ref(false)
+const layer = ref(1)
+const stage = computed(() => stages[step.value])
+const model = computed(() => ringModel(radius.value, gap.value))
+const power = computed(() => model.value.power(offset.value))
+const gapOK = computed(() => gap.value >= minGap)
+const percent = (p: number) => (100 * p).toFixed(1) + '%'
 
-let rafId = 0
-let timerId: number | undefined
-let phase = 0
-
-const startAutoPlay = () => {
-  stopAutoPlay()
-  if (!isPlaying.value) return
-  timerId = window.setInterval(() => {
-    activeIndex.value = (activeIndex.value + 1) % stages.length
-  }, 4800)
+// 首页卡片可以直接打开版图或光场。VitePress 负责滚动到对应锚点。
+function openLinkedStep() {
+  if (location.hash === '#ring-layout') step.value = 0
+  if (location.hash === '#ring-field') step.value = 2
 }
-
-const stopAutoPlay = () => {
-  if (timerId !== undefined) {
-    window.clearInterval(timerId)
-    timerId = undefined
-  }
-}
-
-const selectStage = (idx: number) => {
-  activeIndex.value = idx
-  startAutoPlay()
-}
-
-const togglePlay = () => {
-  isPlaying.value = !isPlaying.value
-  startAutoPlay()
-}
-
-const drawCanvas = () => {
-  const canvas = canvasRef.value
-  if (!canvas) return
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-
-  const dpr = window.devicePixelRatio || 1
-  const rect = canvas.getBoundingClientRect()
-  const w = Math.max(320, rect.width)
-  const h = Math.max(220, rect.height)
-
-  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-    canvas.width = Math.round(w * dpr)
-    canvas.height = Math.round(h * dpr)
-  }
-
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  ctx.clearRect(0, 0, w, h)
-
-  const isDark = document.documentElement.classList.contains('dark')
-  const gridColor = isDark ? 'rgba(148, 163, 184, 0.10)' : 'rgba(15, 23, 42, 0.06)'
-  const axisColor = isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(51, 65, 85, 0.35)'
-  const textColor = isDark ? '#cbd5e1' : '#334155'
-  const waveA = isDark ? '#38bdf8' : '#0284c7'
-  const waveB = isDark ? '#fb923c' : '#ea580c'
-  const cladFill = isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.08)'
-
-  // 网格背景（仿真坐标感）
-  ctx.strokeStyle = gridColor
-  ctx.lineWidth = 1
-  const step = 28
-  for (let x = 0; x <= w; x += step) {
-    ctx.beginPath()
-    ctx.moveTo(x, 0)
-    ctx.lineTo(x, h)
-    ctx.stroke()
-  }
-  for (let y = 0; y <= h; y += step) {
-    ctx.beginPath()
-    ctx.moveTo(0, y)
-    ctx.lineTo(w, y)
-    ctx.stroke()
-  }
-
-  const padX = 36
-  const padY = 28
-  const plotW = w - padX * 2
-  const plotH = h - padY * 2
-  const midY = padY + plotH / 2
-
-  phase += isPlaying.value ? 0.045 : 0
-
-  const idx = activeIndex.value
-
-  if (idx === 0) {
-    // 01 截面模场：包层 + 芯层 + 高斯/TE 基模轮廓
-    const coreW = Math.min(110, plotW * 0.24)
-    const coreH = Math.min(54, plotH * 0.26)
-    const cx = padX + plotW * 0.36
-    const cy = midY
-
-    ctx.fillStyle = cladFill
-    ctx.fillRect(padX, padY, plotW * 0.72, plotH)
-
-    ctx.strokeStyle = axisColor
-    ctx.strokeRect(coreW ? cx - coreW / 2 : 0, cy - coreH / 2, coreW, coreH)
-
-    // 模场强度包络（随相位轻微呼吸）
-    const amp = (plotH * 0.34) * (0.94 + 0.06 * Math.sin(phase * 1.4))
-    ctx.beginPath()
-    for (let i = 0; i <= 120; i++) {
-      const t = i / 120
-      const x = padX + t * plotW * 0.72
-      const dx = (x - cx) / (coreW * 0.72)
-      const env = Math.exp(-dx * dx * 1.6)
-      const y = cy - env * amp
-      if (i === 0) ctx.moveTo(x, y)
-      else ctx.lineTo(x, y)
-    }
-    ctx.strokeStyle = waveA
-    ctx.lineWidth = 2.2
-    ctx.stroke()
-
-    // 右侧色散曲线示意
-    const rx = padX + plotW * 0.78
-    const rw = plotW * 0.22
-    ctx.strokeStyle = axisColor
-    ctx.strokeRect(rx, padY, rw, plotH)
-    ctx.beginPath()
-    for (let i = 0; i <= 40; i++) {
-      const t = i / 40
-      const x = rx + t * rw
-      const y = padY + plotH * (0.82 - 0.58 * Math.pow(t, 0.72))
-      if (i === 0) ctx.moveTo(x, y)
-      else ctx.lineTo(x, y)
-    }
-    ctx.strokeStyle = waveB
-    ctx.lineWidth = 2
-    ctx.stroke()
-
-    ctx.fillStyle = textColor
-    ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace'
-    ctx.fillText('Cross-Section |E|²', padX + 8, padY + 16)
-    ctx.fillText('n_eff(λ)', rx + 8, padY + 16)
-  } else if (idx === 1) {
-    // 02 定向耦合器传播：两条波导 + 能量转移包络
-    const y1 = midY - 26
-    const y2 = midY + 26
-
-    ctx.strokeStyle = axisColor
-    ctx.setLineDash([4, 4])
-    ctx.beginPath()
-    ctx.moveTo(padX, y1)
-    ctx.lineTo(padX + plotW, y1)
-    ctx.moveTo(padX, y2)
-    ctx.lineTo(padX + plotW, y2)
-    ctx.stroke()
-    ctx.setLineDash([])
-
-    const samples = 180
-    // 上臂光强演化
-    ctx.beginPath()
-    for (let i = 0; i <= samples; i++) {
-      const t = i / samples
-      const x = padX + t * plotW
-      const coupling = Math.cos(t * Math.PI * 0.52)
-      const carrier = Math.cos(t * 28 - phase * 2.4)
-      const y = y1 + carrier * (14 * coupling + 4)
-      if (i === 0) ctx.moveTo(x, y)
-      else ctx.lineTo(x, y)
-    }
-    ctx.strokeStyle = waveA
-    ctx.lineWidth = 2
-    ctx.stroke()
-
-    // 下臂耦合光强演化
-    ctx.beginPath()
-    for (let i = 0; i <= samples; i++) {
-      const t = i / samples
-      const x = padX + t * plotW
-      const coupling = Math.sin(t * Math.PI * 0.52)
-      const carrier = Math.cos(t * 28 - phase * 2.4 + 0.6)
-      const y = y2 + carrier * (14 * coupling + 2)
-      if (i === 0) ctx.moveTo(x, y)
-      else ctx.lineTo(x, y)
-    }
-    ctx.strokeStyle = waveB
-    ctx.lineWidth = 2
-    ctx.stroke()
-
-    ctx.fillStyle = textColor
-    ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace'
-    ctx.fillText('Port 1 (Input)  →  Coupling Region  →  50/50 Split', padX + 8, padY + 16)
-  } else if (idx === 2) {
-    // 03 频谱扫描：微环/MZI 透射谱 + 扫描游标
-    ctx.strokeStyle = axisColor
-    ctx.beginPath()
-    ctx.moveTo(padX, padY + plotH)
-    ctx.lineTo(padX + plotW, padY + plotH)
-    ctx.moveTo(padX, padY)
-    ctx.lineTo(padX, padY + plotH)
-    ctx.stroke()
-
-    const samples = 220
-    ctx.beginPath()
-    for (let i = 0; i <= samples; i++) {
-      const t = i / samples
-      const x = padX + t * plotW
-      const comb = Math.pow(Math.sin(t * Math.PI * 5.2), 2)
-      const notch = 1 - 0.78 * Math.exp(-Math.pow((t * 5.2 - Math.round(t * 5.2)) * 7.5, 2))
-      const y = padY + plotH * (0.18 + 0.72 * notch * (0.75 + 0.25 * comb))
-      if (i === 0) ctx.moveTo(x, y)
-      else ctx.lineTo(x, y)
-    }
-    ctx.strokeStyle = waveA
-    ctx.lineWidth = 2.1
-    ctx.stroke()
-
-    const scanT = (Math.sin(phase * 0.35) + 1) * 0.5
-    const scanX = padX + scanT * plotW
-    ctx.strokeStyle = waveB
-    ctx.lineWidth = 1.5
-    ctx.beginPath()
-    ctx.moveTo(scanX, padY)
-    ctx.lineTo(scanX, padY + plotH)
-    ctx.stroke()
-
-    ctx.fillStyle = textColor
-    ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace'
-    ctx.fillText('1530 nm', padX + 4, padY + plotH + 18)
-    ctx.fillText('1570 nm', padX + plotW - 52, padY + plotH + 18)
-    ctx.fillText(`λ_scan = ${(1530 + scanT * 40).toFixed(1)} nm`, scanX + 6, padY + 16)
-  } else {
-    // 04 版图与 DRC：总线 + 弯曲波导 + 检查框
-    const bx = padX + 16
-    const by = padY + 20
-    const bw = plotW - 32
-    const bh = plotH - 40
-
-    ctx.strokeStyle = waveA
-    ctx.lineWidth = 3
-    ctx.beginPath()
-    ctx.moveTo(bx, by + bh * 0.3)
-    ctx.lineTo(bx + bw * 0.45, by + bh * 0.3)
-    ctx.quadraticCurveTo(bx + bw * 0.68, by + bh * 0.3, bx + bw * 0.68, by + bh * 0.72)
-    ctx.lineTo(bx + bw, by + bh * 0.72)
-    ctx.stroke()
-
-    ctx.strokeStyle = waveB
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    ctx.moveTo(bx, by + bh * 0.72)
-    ctx.lineTo(bx + bw * 0.42, by + bh * 0.72)
-    ctx.stroke()
-
-    // 扫描式 DRC 高亮框
-    const boxX = bx + ((phase * 45) % Math.max(40, bw - 80))
-    ctx.strokeStyle = isDark ? 'rgba(74, 222, 128, 0.85)' : 'rgba(22, 163, 74, 0.85)'
-    ctx.setLineDash([5, 4])
-    ctx.strokeRect(boxX, by + 8, 68, bh - 16)
-    ctx.setLineDash([])
-
-    ctx.fillStyle = textColor
-    ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace'
-    ctx.fillText('GDSII Layer 1/0 (Si) · DRC PASS', bx + 6, by - 4)
-  }
-
-  rafId = window.requestAnimationFrame(drawCanvas)
-}
-
-watch(activeIndex, () => {
-  phase = 0
-})
 
 onMounted(() => {
-  startAutoPlay()
-  rafId = window.requestAnimationFrame(drawCanvas)
+  openLinkedStep()
+  window.addEventListener('hashchange', openLinkedStep)
 })
+onBeforeUnmount(() => window.removeEventListener('hashchange', openLinkedStep))
 
-onBeforeUnmount(() => {
-  stopAutoPlay()
-  window.cancelAnimationFrame(rafId)
-})
+function selectStep(index: number) {
+  step.value = index
+  // 离开锚点指定的步骤后，允许再次点击同一张卡片。
+  if (location.hash === '#ring-layout' || location.hash === '#ring-field') {
+    history.replaceState(history.state, '', location.pathname + location.search)
+  }
+}
+
+function reset() {
+  radius.value = 10
+  gap.value = 200
+  offset.value = 0
+  layer.value = 1
+  wide.value = false
+}
 </script>
 
 <template>
-  <section class="photonics-pipeline">
-    <div class="pipeline-header">
-      <div>
-        <p class="pipeline-kicker">DESIGN & SIMULATION WORKFLOW</p>
-        <h2>器件设计仿真流程</h2>
-      </div>
-      <button type="button" class="pipeline-toggle" @click="togglePlay">
-        {{ isPlaying ? '暂停轮播' : '继续轮播' }}
+  <section id="ring-layout" class="photonics-pipeline" aria-label="集成光子设计流程">
+    <header id="ring-field">
+      <small>INTEGRATED PHOTONICS　/　DESIGN FLOW</small>
+      <h2>从版图到流片</h2>
+    </header>
+
+    <nav aria-label="选择设计阶段">
+      <button v-for="(item,i) in stages" :key="item.name" :aria-pressed="step === i" @click="selectStep(i)">
+        <span>0{{ i+1 }}</span>{{ item.name }}
       </button>
-    </div>
+    </nav>
 
-    <div class="pipeline-tabs" role="tablist">
-      <button
-        v-for="(stage, idx) in stages"
-        :key="stage.id"
-        type="button"
-        role="tab"
-        :aria-selected="activeIndex === idx"
-        :class="['stage-tab', { active: activeIndex === idx }]"
-        @click="selectStage(idx)"
-      >
-        <span class="stage-num">{{ stage.step }}</span>
-        <span class="stage-name">{{ stage.title }}</span>
-      </button>
-    </div>
+    <div class="panel">
+      <figure>
+        <div class="row mono">
+          <span>{{ stage.view }}</span>
+          <button class="reset" @click="reset">↺ 重置参数</button>
+        </div>
+        <div class="drawing">
+          <RingDiagram v-bind="{ step, radius, gap, offset, wide, layer, model }" />
+        </div>
+        <figcaption class="legend">
+          <template v-if="step === 3">
+            <span><i style="background:var(--blue)"/>直通端 {{ wide ? '' : percent(power.through) }}</span>
+            <span><i style="background:var(--purple)"/>下载端 {{ wide ? '' : percent(power.drop) }}</span>
+          </template>
+          <span v-else-if="step === 0">WG 1/0 · 硅波导</span>
+          <span v-else-if="step === 1">直波导　/　微环</span>
+          <span v-else>λ = {{ (center+offset).toFixed(3) }} nm</span>
+        </figcaption>
+      </figure>
 
-    <div class="pipeline-body">
-      <div class="pipeline-plot">
-        <canvas ref="canvasRef" />
-      </div>
-
-      <div class="pipeline-info">
-        <div class="stage-badge">{{ currentStage.tool }}</div>
-        <h3>{{ currentStage.step }}. {{ currentStage.title }}</h3>
-        <p class="stage-desc">{{ currentStage.summary }}</p>
-
-        <dl class="stage-metrics">
-          <div v-for="m in currentStage.metrics" :key="m.label" class="metric-item">
-            <dt>{{ m.label }}</dt>
-            <dd>{{ m.value }}</dd>
+      <article>
+        <small>0{{ step+1 }}　{{ stage.tool }}</small>
+        <h3>{{ stage.title }}</h3>
+        <p>{{ stage.intro }}</p>
+        <div class="controls">
+          <div v-if="step === 3" class="chips">
+            <button v-for="(name,i) in ['局部谐振','宽带光谱']" :key="name" class="chip"
+              :aria-pressed="wide === !!i" @click="wide = !!i">{{ name }}</button>
           </div>
-        </dl>
-      </div>
+          <label v-if="step === 0 || step === 3">
+            <span class="row">微环半径 R <output>{{ radius.toFixed(1) }} µm</output></span>
+            <input v-model.number="radius" type="range" min="6" max="14" step="0.5">
+          </label>
+          <label v-if="step === 0">
+            <span class="row">耦合间距 Gap <output>{{ gap }} nm</output></span>
+            <input v-model.number="gap" type="range" min="120" max="320" step="5">
+          </label>
+          <template v-if="step === 1">
+            <div class="chips">
+              <button v-for="(item,i) in layers" :key="item[0]" class="chip"
+                :aria-pressed="layer === i" @click="layer = i">{{ item[0] }}</button>
+            </div>
+            <div class="metric">{{ layers[layer][1] }}</div>
+          </template>
+          <template v-if="step === 2">
+            <label>
+              <span class="row">输入波长 <output>{{ (center+offset).toFixed(3) }} nm</output></span>
+              <input v-model.number="offset" type="range" min="-1" max="1" step="0.005">
+            </label>
+            <button class="chip" @click="offset = 0">回到谐振点</button>
+          </template>
+          <div v-if="step === 4" class="metric">
+            示例间距检查　{{ gapOK ? '满足' : '未通过' }}<br>
+            下载功率 ≥ 80%　{{ percent(power.drop) }} · {{ power.drop >= .8 ? '满足' : '未满足' }}<br>
+            完整 DRC、连接核对、工艺角验证　待执行
+          </div>
+        </div>
+        <div class="result" :class="{ warn: !gapOK && (step === 0 || step === 4) }" aria-live="polite">
+          <template v-if="step === 0">最小间距 {{ minGap }} nm，{{ gapOK ? '当前间距符合示例规则。' : '还差 ' + (minGap-gap) + ' nm。' }}</template>
+          <template v-else-if="step === 1">结合图层映射与工艺叠层，将二维版图转换为三维仿真结构。</template>
+          <template v-else-if="step === 2">直通 {{ percent(power.through) }}　下载 {{ percent(power.drop) }}　损耗 {{ percent(power.loss) }}</template>
+          <template v-else-if="step === 3">FSR ≈ {{ model.fsr.toFixed(2) }} nm　·　{{ wide ? '半径越大，谐振越密。' : 'λ = ' + (center+offset).toFixed(3) + ' nm' }}</template>
+          <template v-else-if="!gapOK">请返回版图，将间距调至至少 {{ minGap }} nm。</template>
+          <template v-else-if="power.drop < .8">检查输入波长是否对准谐振，并复核耦合间距。</template>
+          <template v-else>两项示例条件满足，仍需使用代工厂规则完成签核。</template>
+        </div>
+        <div class="row bottom">
+          <button :disabled="!step" @click="selectStep(step-1)">← 上一步</button>
+          <button class="next" @click="selectStep((step+1) % stages.length)">{{ stages[step+1]?.name ? stages[step+1].name + '　→' : '返回版图 ↺' }}</button>
+        </div>
+      </article>
     </div>
+    <footer>
+      <span>R = {{ radius }} µm　·　Gap = {{ gap }} nm</span>
+    </footer>
   </section>
 </template>
 
 <style scoped>
+* {
+  box-sizing: border-box;
+}
 .photonics-pipeline {
-  max-width: 1152px;
-  margin: 40px auto 32px;
-  padding: 24px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 16px;
-  background: var(--vp-c-bg-soft);
+  --soft: #f6f8ff;
+  --line: #dfe6f5;
+  --muted: #586881;
+  --blue: #435deb;
+  --cyan: #068ba9;
+  --purple: #7546e8;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--vp-c-text-1);
+  max-width: 1280px;
+  margin: 64px auto 40px;
+  padding: 0 64px;
 }
-
-.pipeline-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
-}
-
-.pipeline-kicker {
-  margin: 0 0 4px;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: var(--vp-c-text-3);
-  font-family: var(--vp-font-family-mono);
-}
-
-.pipeline-header h2 {
-  margin: 0;
-  border: none;
-  padding: 0;
-  font-size: 20px;
-  font-weight: 600;
-}
-
-.pipeline-toggle {
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--vp-c-divider);
-  background: var(--vp-c-bg);
-  color: var(--vp-c-text-2);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.pipeline-toggle:hover {
-  border-color: var(--vp-c-brand-1);
-  color: var(--vp-c-brand-1);
-}
-
-.pipeline-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 18px;
-}
-
-.stage-tab {
+.row,nav,.legend {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--vp-c-divider);
-  background: var(--vp-c-bg);
-  color: var(--vp-c-text-2);
-  font-size: 13px;
-  text-align: left;
+  justify-content: space-between;
+  gap: 12px;
+}
+small,.mono {
+  font: 600 12px/1.6 Consolas,monospace;
+  letter-spacing: .1em;
+  color: var(--blue);
+}
+h2,h3,p {
+  margin: 0;
+}
+h2 {
+  font-size: clamp(25px,3vw,34px);
+  letter-spacing: -.025em;
+  line-height: 1.4;
+  margin: 6px 0;
+}
+p,footer,.legend {
+  color: var(--muted);
+}
+button,input {
+  font: inherit;
   cursor: pointer;
-  transition: border-color 0.2s, color 0.2s;
+  accent-color: var(--blue);
 }
-
-.stage-tab.active {
-  border-color: var(--vp-c-brand-1);
-  color: var(--vp-c-text-1);
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 0;
+}
+button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+button:hover {
+  color: var(--blue);
+}
+nav {
+  margin: 20px 0 18px;
+  gap: 0;
+  border-bottom: 1px solid var(--line);
+}
+nav button {
+  flex: 1;
+  position: relative;
+  padding: 14px 0;
   font-weight: 600;
+  color: var(--muted);
 }
-
-.stage-num {
-  font-family: var(--vp-font-family-mono);
-  font-size: 12px;
-  color: var(--vp-c-brand-1);
+nav span {
+  font: 600 13px monospace;
+  margin-right: 9px;
+  color: #94a1bd;
 }
-
-.pipeline-body {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: 20px;
-  align-items: stretch;
+nav button[aria-pressed=true],nav button[aria-pressed=true] span {
+  color: var(--blue);
 }
-
-.pipeline-plot {
-  min-height: 240px;
-  border-radius: 12px;
-  border: 1px solid var(--vp-c-divider);
-  background: var(--vp-c-bg);
+nav button[aria-pressed=true]:after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  background: linear-gradient(90deg,#7546e8,#435deb,#21b9d5);
+  border-radius: 5px;
+}
+.panel {
+  border-radius: 22px;
   overflow: hidden;
+  border: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 58% 42%;
+  box-shadow: 0 12px 34px #435deb09;
 }
-
-.pipeline-plot canvas {
-  display: block;
-  width: 100%;
-  height: 240px;
-}
-
-.pipeline-info {
+figure {
+  margin: 0;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  padding: 22px 26px;
+  background: radial-gradient(ellipse at 80% 24%,#21b9d515,transparent 63%),radial-gradient(ellipse at 23% 85%,#7546e811,transparent 60%),radial-gradient(#879bcb33 .9px,transparent 1px) 0 0/16px 16px,var(--soft);
+}
+.legend {
   justify-content: center;
-  padding: 16px 18px;
-  border-radius: 12px;
-  border: 1px solid var(--vp-c-divider);
-  background: var(--vp-c-bg);
-}
-
-.stage-badge {
-  align-self: flex-start;
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-family: var(--vp-font-family-mono);
-  color: var(--vp-c-brand-1);
-  background: var(--vp-c-default-soft);
-  margin-bottom: 10px;
-}
-
-.pipeline-info h3 {
-  margin: 0 0 8px;
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.stage-desc {
-  margin: 0 0 16px;
-  font-size: 14px;
-  line-height: 1.65;
-  color: var(--vp-c-text-2);
-}
-
-.stage-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0;
-}
-
-.metric-item {
-  padding: 10px;
-  border-radius: 8px;
-  background: var(--vp-c-bg-soft);
-}
-
-.metric-item dt {
-  font-size: 11px;
-  color: var(--vp-c-text-3);
-  margin-bottom: 2px;
-}
-
-.metric-item dd {
-  margin: 0;
+  flex-wrap: wrap;
   font-size: 13px;
+  gap: 18px;
+}
+.legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 6px;
+}
+article {
+  padding: 30px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+h3 {
+  font-size: 23px;
+  line-height: 1.4;
+}
+article p {
+  min-height: 5.1em;
+  text-wrap: pretty;
+}
+label {
+  display: block;
+  font-size: 14px;
+}
+output {
+  color: var(--blue);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+input {
+  width: 100%;
+  margin: 9px 0;
+  display: block;
+}
+.controls {
+  min-height: 108px;
+}
+.result {
+  background: var(--soft);
+  padding: 10px 13px;
+  border-radius: 10px;
+  font-size: 13px;
+  border-left: 3px solid #21b9d5;
+}
+.warn {
+  color: #b65511;
+  border-color: #eb9a40;
+}
+.bottom {
+  margin-top: auto;
+  font-size: 14px;
+}
+.next {
+  padding: 9px 16px;
+  border-radius: 10px;
+  color: white;
+  background: linear-gradient(115deg,#435deb,#217be2);
   font-weight: 600;
-  font-family: var(--vp-font-family-mono);
-  color: var(--vp-c-text-1);
+}
+.next:hover {
+  color: white;
+  filter: brightness(1.1);
+}
+footer {
+  text-align: right;
+  margin-top: 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.reset {
+  color: var(--blue);
+}
+.chip {
+  border: 1px solid var(--line);
+  background: var(--soft);
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.chip[aria-pressed=true] {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.chips {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 9px 0;
+}
+.metric {
+  font-size: 14px;
+  line-height: 2;
+}
+@media (max-width: 959px) {
+.photonics-pipeline {
+  padding: 0 48px;
+  margin: 48px auto 32px;
+}
+.panel {
+  grid-template-columns: 1fr;
+}
+article {
+  padding: 24px;
+}
+article p,.controls {
+  min-height: 0;
+}
+nav {
+  margin-top: 12px;
+}
+nav span {
+  display: block;
+  margin: 0;
+}
+nav button {
+  font-size: 13px;
+}
+figure {
+  padding: 16px 10px;
+}
+.legend {
+  font-size: 12px;
+  gap: 8px;
+}
+.mono,small {
+  font-size: 11px;
+}
+.drawing {
+  max-width: 620px;
+  margin: auto;
+  width: 100%;
+}
+}
+h2,h3 {
+  font-weight: 650;
+}
+button:disabled {
+  visibility: hidden;
+}
+:global(.dark .photonics-pipeline) {
+  --soft: #222734;
+  --line: #343d54;
+  --muted: #b4c0d4;
+  --blue: #92aaff;
+  --purple: #b199ff;
+  --cyan: #53d5ef;
+}
+:global(.dark .photonics-pipeline .warn) {
+  color: #ffc282;
 }
 
-@media (max-width: 900px) {
-  .pipeline-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .pipeline-body {
-    grid-template-columns: 1fr;
-  }
+@media (max-width: 639px) {
+.photonics-pipeline {
+  padding: 0 24px;
+}
+article {
+  padding: 18px;
+}
+nav button {
+  font-size: 12px;
+}
+nav button:last-child {
+  flex: 1.25;
+}
 }
 </style>

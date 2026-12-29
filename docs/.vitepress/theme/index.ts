@@ -5,6 +5,7 @@ import type { Theme } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
 import { useData } from 'vitepress'
 import PhotonicsPipeline from './components/PhotonicsPipeline.vue'
+import WaveguideHero from './components/WaveguideHero.vue'
 import './style.css'
 
 export default {
@@ -12,6 +13,7 @@ export default {
   Layout() {
     const { frontmatter } = useData()
     return h(DefaultTheme.Layout, null, {
+      'home-hero-image': () => h(WaveguideHero),
       // 自动插在首页 4 张 Feature 卡片之后、正文/关于之前
       'home-features-after': () =>
         frontmatter.value.layout === 'home' ? h(PhotonicsPipeline) : null

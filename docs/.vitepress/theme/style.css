@@ -61,152 +61,169 @@
 }
 
 
-/* 2. Hero 按钮优化
-   --------------------------------------------------------- */
-
-.VPHero .actions {
-    gap: 16px;
+/* 2. 首页按钮。保留默认主题的 .action 内边距和触摸区域。 */
+.VPHome .VPHero .actions {
+    gap: 4px;
 }
 
-.VPHero .VPButton {
-    min-width: 128px;
-    min-height: 44px;
-    padding: 0 22px;
-
-    border-radius: 10px !important;
-    font-weight: 600;
-    letter-spacing: 0.2px;
-
-    transition:
-        transform 0.25s ease,
-        box-shadow 0.25s ease,
-        border-color 0.25s ease,
-        background-color 0.25s ease !important;
-}
-
-
-/* 主按钮 */
-
-.VPHero .VPButton.brand {
-    background: linear-gradient(
-        110deg,
-        #435DEB 0%,
-        #258CEB 55%,
-        #21B9D5 100%
-    ) !important;
-
-    border: 1px solid transparent !important;
-
-    box-shadow:
-        0 4px 12px rgba(67, 93, 235, 0.16),
-        0 1px 3px rgba(67, 93, 235, 0.10);
-}
-
-.VPHero .VPButton.brand:hover {
-    transform: translateY(-3px);
-
-    box-shadow:
-        0 8px 22px rgba(67, 93, 235, 0.25),
-        0 2px 5px rgba(67, 93, 235, 0.12);
-}
-
-
-/* 次按钮 */
-
-.VPHero .VPButton.alt {
-    background: var(--vp-c-bg-elv) !important;
-
-    border: 1px solid #D9E1F0 !important;
-    color: var(--vp-c-brand-1) !important;
-
-    box-shadow: 0 2px 6px rgba(35, 65, 110, 0.04);
-}
-
-.VPHero .VPButton.alt:hover {
-    transform: translateY(-3px);
-
-    border-color: var(--spectrum-blue) !important;
-
-    box-shadow:
-        0 6px 18px rgba(67, 93, 235, 0.10);
-}
-
-.dark .VPHero .VPButton.alt {
-    border-color: #35445C !important;
-}
-
-
-/* 3. 四大板块卡片
-   --------------------------------------------------------- */
-
-.VPFeature {
-    position: relative;
-
-    border: 1px solid var(--vp-c-border) !important;
-    border-radius: 14px !important;
-
-    /* 保留之前确定的浅灰色背景 */
-    background: var(--vp-c-bg-soft) !important;
-
-    box-shadow:
-        0 2px 8px rgba(35, 65, 110, 0.025);
-
-    transition:
-        transform 0.28s ease,
-        box-shadow 0.28s ease,
-        border-color 0.28s ease !important;
-}
-
-.VPFeature:hover {
-    transform: translateY(-5px);
-
-    border-color: rgba(67, 93, 235, 0.35) !important;
-
-    box-shadow:
-        0 12px 28px rgba(35, 65, 110, 0.09),
-        0 3px 8px rgba(35, 65, 110, 0.04);
-}
-
-.dark .VPFeature:hover {
-    border-color: rgba(130, 149, 255, 0.4) !important;
-
-    box-shadow:
-        0 12px 28px rgba(0, 0, 0, 0.22);
-}
-
-
-/* 4. 卡片图标独立底框
-   --------------------------------------------------------- */
-
-.VPFeature .icon {
-    display: flex;
+.VPHome .VPHero .VPButton {
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 10px;
+    min-width: 128px;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 10px;
+    font-weight: 600;
+    transition: transform .22s, box-shadow .22s, border-color .22s;
+}
 
+.VPHome .VPButton.brand {
+    background: linear-gradient(110deg, #435deb, #2976e4 65%, #109fc4);
+    border-color: transparent;
+    color: white;
+    box-shadow: 0 4px 14px #435deb30;
+}
+
+.VPHome .VPButton.alt {
+    background: var(--vp-c-bg-elv);
+    border-color: var(--vp-c-divider);
+    color: var(--vp-c-brand-1);
+}
+
+.VPHome .VPButton::after {
+    content: '';
+    width: 15px;
+    height: 15px;
+    background: currentColor;
+    clip-path: polygon(5% 45%, 76% 45%, 46% 15%, 54% 7%, 97% 50%, 54% 93%, 46% 85%, 76% 55%, 5% 55%);
+    transition: transform .22s;
+}
+
+.VPHome .VPButton.alt::after {
+    transform: rotate(90deg);
+}
+
+.VPHome .VPButton:is(:hover, :focus-visible) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px #435deb36;
+}
+
+.VPHome .VPButton.alt:is(:hover, :focus-visible) {
+    border-color: var(--vp-c-brand-1);
+}
+
+.VPHome .VPButton.brand:is(:hover, :focus-visible)::after {
+    transform: translateX(3px);
+}
+
+.VPHome .VPButton.alt:is(:hover, :focus-visible)::after {
+    transform: translateY(3px) rotate(90deg);
+}
+
+/* 3. 沿用 index.md 的 features 配置和 VitePress 默认卡片。 */
+.VPHome .VPFeature {
+    --accent: #435deb;
+    border: 1px solid color-mix(in srgb, var(--accent) 13%, var(--vp-c-bg));
+    border-radius: 16px;
+    background:
+        radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--accent) 7%, transparent), transparent 72%),
+        linear-gradient(145deg, var(--vp-c-bg), var(--vp-c-bg-soft));
+    transition: transform .24s, box-shadow .24s, border-color .24s;
+}
+
+.VPHome .VPFeature:is(:hover, :focus-visible) {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--accent) 46%, var(--vp-c-bg));
+    box-shadow: 0 12px 28px #294c9615;
+}
+
+.VPHome .VPFeature .box {
+    padding: 22px;
+}
+
+.VPHome .VPFeature .title {
+    font-size: 18px;
+    font-weight: 650;
+}
+
+.VPHome .VPFeature .details {
+    line-height: 1.75;
+    font-weight: 400;
+    text-wrap: pretty;
+}
+
+.VPHome .VPFeature .link-text {
+    padding-top: 18px;
+}
+
+.VPHome .VPFeature .link-text-value {
+    justify-content: space-between;
+    font-size: 13px;
+}
+
+.VPHome .link-text-icon {
+    transition: transform .22s;
+}
+
+.VPHome .VPFeature:is(:hover, :focus-visible) .link-text-icon {
+    transform: translateX(3px);
+}
+
+/* 4. 光点沿原图标的 48 × 48 路径移动，图标文件无需改动。 */
+.VPHome .VPFeature .icon {
+    position: relative;
     width: 48px;
     height: 48px;
-
-    border-radius: 12px;
-
-    background: rgba(67, 93, 235, 0.08);
-
-    transition:
-        transform 0.25s ease,
-        background-color 0.25s ease;
+    margin-bottom: 16px;
+    background: transparent;
 }
 
-.VPFeature:hover .icon {
-    transform: scale(1.06);
+.VPHome .VPFeature:has(img[src$="/waveguide.svg"]) {
+    --track: path("M8 24h5c4 0 4-9 8-9s4 18 8 18 4-9 8-9h3");
 }
 
-/* 图标图片保持原有比例 */
-
-.VPFeature .icon img {
-    width: 30px;
-    height: 30px;
-    object-fit: contain;
+.VPHome .VPFeature:has(img[src$="/simulation.svg"]) {
+    --accent: #258ceb;
+    --track: path("M10 25h5l4-8 6 14 5-11 4 5h4");
 }
 
+.VPHome .VPFeature:has(img[src$="/devices.svg"]) {
+    --accent: #7546e8;
+    --track: path("M16 16a8 8 0 0 1 16 0v14a8 8 0 0 1-16 0V16Z");
+}
+
+.VPHome .VPFeature:has(img[src$="/layout.svg"]) {
+    --accent: #179ec1;
+    --track: path("M10 12h9v8h9v-6h10");
+}
+
+.dark .VPHome .VPFeature .icon img {
+    filter: brightness(1.45) saturate(.85);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .VPHome .VPFeature:is(:hover, :focus-visible) .icon::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: white;
+        box-shadow: 0 0 3px 1px #21b9d5, 0 0 9px 2px var(--accent);
+        offset-path: var(--track);
+        animation: trace-icon 1.5s ease-in-out infinite;
+    }
+
+    @keyframes trace-icon {
+        0% { offset-distance: 0%; opacity: 0; }
+        15%, 85% { opacity: 1; }
+        100% { offset-distance: 100%; opacity: 0; }
+    }
+}
 
 /* 5. 页面底部品牌渐变装饰
    --------------------------------------------------------- */
@@ -239,34 +256,49 @@
     opacity: 0.75;
 }
 
+/* 6. 窄屏和减少动态效果偏好 */
 
-/* 6. 移动端适配
-   --------------------------------------------------------- */
-
-@media (max-width: 640px) {
+@media (max-width: 639px) {
     .VPHero::before {
         left: -4%;
         width: 108%;
     }
-
-    .VPHero .actions {
-        gap: 10px;
+    .VPHome .VPHero .actions {
+        gap: 0;
     }
-
-    .VPHero .VPButton {
-        min-width: 112px;
-        padding: 0 16px;
+    .VPHome .VPHero .VPButton {
+        min-width: 0;
+        padding: 0 12px;
+        gap: 6px;
     }
-
-    .VPFeature .icon {
-        width: 42px;
-        height: 42px;
-        border-radius: 10px;
+    .VPHome .VPFeature .box {
+        display: grid;
+        grid-template-columns: 48px 1fr;
+        gap: 6px 14px;
+        padding: 18px;
     }
+    .VPHome .VPFeature .icon {
+        grid-row: 1 / 3;
+        margin: 0;
+    }
+    .VPHome .VPFeature .title {
+        font-size: 17px;
+    }
+    .VPHome .VPFeature .details {
+        padding: 0;
+    }
+    .VPHome .VPFeature .link-text {
+        grid-column: 2;
+        padding-top: 4px;
+    }
+}
 
-    .VPFeature .icon img {
-        width: 26px;
-        height: 26px;
+@media (prefers-reduced-motion: reduce) {
+    .VPHome .VPButton,
+    .VPHome .VPButton::after,
+    .VPHome .VPFeature,
+    .VPHome .link-text-icon {
+        transition: none;
     }
 }
 
@@ -314,6 +346,25 @@
 .DocSearch-Button-Key {
     border-radius: 6px;
     font-size: 11px;
+}
+
+/* 窄屏首页优先保留导航文字，搜索只显示放大镜。 */
+@media (max-width: 900px) {
+    .Layout:has(.VPHome) .VPNavBarSearch .DocSearch-Button {
+        width: 40px;
+        height: 40px;
+        justify-content: center;
+        padding: 0;
+    }
+
+    .Layout:has(.VPHome) .DocSearch-Search-Icon {
+        margin: 0;
+    }
+
+    .Layout:has(.VPHome) .DocSearch-Button-Placeholder,
+    .Layout:has(.VPHome) .DocSearch-Button-Keys {
+        display: none;
+    }
 }
 
 /* 让搜索弹窗本身也稍微柔和一点，并带毛玻璃背景 */
